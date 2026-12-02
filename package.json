@@ -1,0 +1,10 @@
+{
+  "name": "srss",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Student Record Search System with SQLite database",
+  "scripts": {
+    "start": "node --no-warnings server.js"
+  },
+  "engines": { "node": ">=22.5.0" }
+}

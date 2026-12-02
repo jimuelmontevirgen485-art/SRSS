@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - SRSS</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .profile-container { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; margin-top: 20px; }
+        .profile-card { background: var(--bg-card); padding: 30px; border-radius: 15px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid var(--border-color);}
+        .profile-header { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 20px; }
+        .avatar-container { position: relative; width: 80px; height: 80px; border-radius: 50%; cursor: pointer; overflow: hidden; background: #dbeafe; display: flex; justify-content: center; align-items: center; border: 2px solid #bfdbfe; }
+        .avatar-img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .avatar-icon { font-size: 35px; color: #2563eb; }
+        .avatar-overlay { position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.6); color: white; font-size: 10px; text-align: center; padding: 3px 0; opacity: 0; transition: 0.2s; }
+        .avatar-container:hover .avatar-overlay { opacity: 1; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .detail-row { margin-bottom: 15px; }
+        .detail-row label { display: block; font-size: 12px; color: var(--text-gray); font-weight: 600; text-transform: uppercase; margin-bottom: 5px; }
+        .detail-row .value { font-size: 15px; color: var(--text-dark); font-weight: 500; padding: 10px; background: var(--bg-input); border-radius: 8px; border: 1px solid var(--border-color); min-height: 42px; }
+        
+        /* Edit Inputs */
+        .edit-group { margin-bottom: 15px; display: none; }
+        .edit-group input, .edit-group select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 14px; outline: none; font-family: inherit; min-height: 42px; background: var(--bg-input); color: var(--text-dark);}
+        
+        .editing .value { display: none !important; }
+        .editing .edit-group { display: block !important; }
+        .editing #edit-btn { display: none !important; }
+        .editing #save-btn, .editing #cancel-btn { display: inline-flex !important; }
+        
+        .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        #save-btn, #cancel-btn { display: none; }
+        .doc-list { display: flex; flex-direction: column; gap: 15px; }
+        .doc-item { border: 1px solid var(--border-color); padding: 15px; border-radius: 10px; display: flex; flex-direction: column; background: var(--bg-input); }
+        .doc-info h4 { font-size: 14px; color: var(--text-dark); margin-bottom: 4px; }
+        .doc-upload-btn { position: relative; overflow: hidden; display: inline-block; }
+        .doc-upload-btn input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; }
+        
+        .student-view { display: none; }
+        .student-view.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .grade-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .grade-passed { background: #dcfce7; color: #16a34a; }
+        .grade-failed { background: #fee2e2; color: #dc2626; }
+
+        .join-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 2000; }
+        .join-modal-content { background: var(--bg-card); padding: 40px; border-radius: 20px; text-align: center; max-width: 450px; width: 90%; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); animation: popIn 0.3s ease-out; }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .success-icon { font-size: 60px; color: #16a34a; margin-bottom: 20px; animation: bounce 0.6s ease; }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-20px); } 60% { transform: translateY(-10px); } }
+        .proof-preview { width: 100%; max-height: 200px; object-fit: contain; border-radius: 8px; margin-top: 15px; display: none; border: 1px solid var(--border-color); }
+
+        /* Image Viewer Modal */
+        .image-viewer-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 10000; }
+        .image-viewer-content { max-width: 90%; max-height: 90vh; text-align: center; }
+        .image-viewer-content img { max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: 8px; box-shadow: 0 0 20px rgba(255,255,255,0.1); }
+        .close-image-btn { margin-top: 20px; background: white; color: black; border: none; padding: 10px 30px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; }
+    </style>
+    <script src="js/db.js"></script>
+</head>
+<body class="dashboard-body">
+    <button class="theme-btn-floating" onclick="toggleTheme()" title="Toggle Dark/Light Mode"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-logo"><i class="fa-solid fa-graduation-cap" style="font-size:24px;"></i><h2>SRSS</h2></div>
+            <nav class="sidebar-nav">
+                <a class="active" onclick="switchStudentTab('profile', this)"><i class="fa-solid fa-house"></i> My Profile</a>
+                <a onclick="switchStudentTab('events', this)"><i class="fa-solid fa-calendar-check"></i> My Events & Grades</a>
+            </nav>
+            <div class="sidebar-footer"><a href="#" onclick="logoutAction()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</a></div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-right">
+                    <div class="user-profile">
+                        <img id="topbar-avatar" src="" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; display: none;">
+                        <i class="fa-solid fa-circle-user" id="topbar-icon"></i>
+                        <span id="user-name-display">Student</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-scroll">
+                
+                <!-- VIEW 1: PROFILE -->
+                <div id="view-profile" class="student-view active">
+                    <section class="hero-section">
+                        <div class="hero-text"><h1>Welcome, <span id="hero-name">Student</span></h1><p>Manage your personal information and registrar documents.</p></div>
+                    </section>
+                    <div class="profile-container">
+                        <div class="profile-card" id="my-profile-card">
+                            <div class="profile-header">
+                                <div class="avatar-container" onclick="triggerAvatarUpload()">
+                                    <i class="fa-solid fa-user avatar-icon" id="avatar-placeholder"></i>
+                                    <img src="" id="avatar-image" class="avatar-img">
+                                    <div class="avatar-overlay">Edit</div>
+                                </div>
+                                <div>
+                                    <h2 style="color: var(--text-dark); font-size: 20px;">My Profile</h2>
+                                    <p style="color: var(--text-gray); font-size: 13px; margin-top: 5px;">Student ID: <span id="display-id">-</span></p>
+                                </div>
+                            </div>
+                            <input type="file" id="avatar-upload" accept="image/*" style="display: none;" onchange="previewAvatar(event)">
+                            
+                            <div class="grid-2">
+                                <div class="detail-row"><label>Student ID</label><div class="value" id="display-id-field">-</div><div class="edit-group"><input type="text" id="edit-id" placeholder="Enter ID"></div></div>
+                                <div class="detail-row"><label>Full Name</label><div class="value" id="display-name">-</div><div class="edit-group"><input type="text" id="edit-name"></div></div>
+                            </div>
+                            <div class="grid-2">
+                                <div class="detail-row"><label>Sex</label><div class="value" id="display-sex">-</div><div class="edit-group"><select id="edit-sex"><option value="Male">Male</option><option value="Female">Female</option></select></div></div>
+                                <div class="detail-row"><label>Date of Birth (Age)</label><div class="value"><span id="display-dob">-</span> (<span id="display-age">-</span> yrs old)</div><div class="edit-group"><input type="date" id="edit-dob"></div></div>
+                            </div>
+                            <div class="detail-row"><label>Email</label><div class="value" id="display-email">-</div></div>
+                            <div class="detail-row"><label>Home Address</label><div class="value" id="display-address">-</div><div class="edit-group"><input type="text" id="edit-address"></div></div>
+                            <div class="grid-2">
+                                <div class="detail-row"><label>Contact Number</label><div class="value" id="display-contact">-</div><div class="edit-group"><input type="text" id="edit-contact"></div></div>
+                                <div class="detail-row"><label>Guardian Name</label><div class="value" id="display-guardian">-</div><div class="edit-group"><input type="text" id="edit-guardian"></div></div>
+                            </div>
+                            
+                            <!-- EDITABLE COLLEGE, PROGRAM, YEAR -->
+                            <div class="detail-row">
+                                <label>College</label>
+                                <div class="value" id="display-college">-</div>
+                                <div class="edit-group">
+                                    <select id="edit-college" onchange="filterEditPrograms()">
+                                        <option value="College of Business Management (CBM)">College of Business Management (CBM)</option>
+                                        <option value="College of Teacher Education (CTE)">College of Teacher Education (CTE)</option>
+                                        <option value="College of Arts and Sciences (CAS)">College of Arts and Sciences (CAS)</option>
+                                        <option value="College of Engineering and Technology (CET)">College of Engineering and Technology (CET)</option>
+                                        <option value="College of Information Technology Education (CITE)">College of Information Technology Education (CITE)</option>
+                                        <option value="College of Accountancy">College of Accountancy</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid-2">
+                                <div class="detail-row">
+                                    <label>Program</label>
+                                    <div class="value" id="display-course">-</div>
+                                    <div class="edit-group">
+                                        <select id="edit-course">
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="detail-row">
+                                    <label>Year Level</label>
+                                    <div class="value" id="display-year">-</div>
+                                    <div class="edit-group">
+                                        <select id="edit-year">
+                                            <option value="1st Year">1st Year</option>
+                                            <option value="2nd Year">2nd Year</option>
+                                            <option value="3rd Year">3rd Year</option>
+                                            <option value="4th Year">4th Year</option>
+                                            <option value="Graduated">Graduated</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="detail-row"><label>Section / Block</label><div class="value" id="display-section">-</div><div class="edit-group"><input type="text" id="edit-section"></div></div>
+                            
+                            <div class="action-buttons">
+                                <button type="button" class="btn-primary" id="edit-btn" style="width: auto; padding: 10px 20px; margin: 0;" onclick="enableEdit()"><i class="fa-solid fa-pen"></i> Edit Info</button>
+                                <button type="button" class="btn-primary" id="save-btn" style="width: auto; padding: 10px 20px; margin: 0; background: #16a34a;" onclick="saveMyInfo()"><i class="fa-solid fa-check"></i> Save Changes</button>
+                                <button type="button" class="btn-primary" id="cancel-btn" style="width: auto; padding: 10px 20px; margin: 0; background: #64748b;" onclick="cancelEdit()">Cancel</button>
+                            </div>
+                        </div>
+                        
+                        <div class="profile-card">
+                            <h2 style="color: var(--text-dark); font-size: 20px; margin-bottom: 15px;">Registrar Documents</h2>
+                            <div class="doc-list" id="document-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: MY EVENTS & GRADES -->
+                <div id="view-events" class="student-view">
+                    <section class="hero-section">
+                        <div class="hero-text"><h1>My <span>Events & Grades</span></h1><p>Join events to mark your attendance and view grades.</p></div>
+                    </section>
+                    <div class="profile-card">
+                        <h3 style="color: var(--text-dark); margin-bottom: 20px;"><i class="fa-solid fa-calendar-check"></i> Class Events</h3>
+                        <div id="student-events-list" style="display: flex; flex-direction: column; gap: 15px;"></div>
+                    </div>
+                    <div class="profile-card" style="margin-top: 20px;">
+                        <h3 style="color: var(--text-dark); margin-bottom: 20px;"><i class="fa-solid fa-award"></i> My Grades</h3>
+                        <table class="results-table">
+                            <thead><tr><th>Event Name</th><th>Type</th><th>Grade</th><th>Status</th></tr></thead>
+                            <tbody id="student-grades-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- JOIN EVENT MODAL -->
+    <div class="join-modal" id="join-event-modal">
+        <div class="join-modal-content">
+            <h2 style="color: var(--text-dark); margin-bottom: 10px;">Submit Proof of Attendance</h2>
+            <p style="color: var(--text-gray); margin-bottom: 20px; font-size: 14px;">Please upload a selfie or a picture of your exam paper to prove you attended this event.</p>
+            <input type="hidden" id="join-event-id">
+            <div style="border: 2px dashed var(--border-color); border-radius: 10px; padding: 30px; cursor: pointer; margin-bottom: 20px;" onclick="document.getElementById('proof-upload').click()">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 40px; color: var(--bright-blue); margin-bottom: 10px;"></i>
+                <p style="color: var(--text-dark); font-weight: 500;">Click to Upload Picture</p>
+                <input type="file" id="proof-upload" accept="image/*" style="display: none;" onchange="previewProof(event)">
+            </div>
+            <img src="" id="proof-preview-img" class="proof-preview">
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn-outline" style="border-color: var(--border-color); color: var(--text-dark);" onclick="closeJoinModal()">Cancel</button>
+                <button class="btn-primary" style="margin: 0;" onclick="submitProof()">Submit Attendance</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div class="join-modal" id="join-success-modal">
+        <div class="join-modal-content">
+            <i class="fa-solid fa-circle-check success-icon"></i>
+            <h2 style="color: var(--text-dark); margin-bottom: 10px;">Attendance Submitted!</h2>
+            <p style="color: var(--text-gray); margin-bottom: 25px;">Your proof has been sent to the admin. Once verified, your grade will be posted.</p>
+            <button class="btn-primary" onclick="document.getElementById('join-success-modal').style.display='none'">Great!</button>
+        </div>
+    </div>
+
+    <!-- IMAGE VIEWER MODAL -->
+    <div class="image-viewer-overlay" id="image-viewer-modal">
+        <div class="image-viewer-content">
+            <img src="" id="viewer-image">
+            <br>
+            <button class="close-image-btn" onclick="closeImageViewer()">Close Image</button>
+        </div>
+    </div>
+
+    <script>
+        const session = JSON.parse(localStorage.getItem('srss_session'));
+        if (!session || session.role !== 'student') window.location.href = 'login.html';
+
+        let myStudentData = null;
+        let tempAvatarBase64 = null;
+        let tempProofBase64 = null;
+
+        const REQUIRED_DOCS = [
+            { id: 'birthcert', name: 'PSA Birth Certificate' },
+            { id: 'form137', name: 'Form 137 (Permanent Record)' },
+            { id: 'goodmoral', name: 'Certificate of Good Moral' }
+        ];
+
+        function switchStudentTab(tabName, element) {
+            document.querySelectorAll('.student-view').forEach(view => view.classList.remove('active'));
+            document.getElementById(`view-${tabName}`).classList.add('active');
+            document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+            if(element) element.classList.add('active');
+            if (tabName === 'events') renderStudentEventsAndGrades();
+        }
+
+        function logoutAction() { localStorage.removeItem('srss_session'); window.location.href = 'login.html'; }
+
+        function calculateAge(dobString) {
+            if (!dobString) return "N/A";
+            const birthDate = new Date(dobString); const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const m = today.getMonth() - birthDate.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
+            return age;
+        }
+
+        function loadMyProfile() {
+            let db = JSON.parse(localStorage.getItem('srss_database')) || [];
+            myStudentData = db.find(s => s.email === session.email);
+            if (!myStudentData) return; 
+
+            document.getElementById('display-id').innerText = myStudentData.customId || `#${myStudentData.id.toString().padStart(4, '0')}`;
+            document.getElementById('display-id-field').innerText = myStudentData.customId || `#${myStudentData.id.toString().padStart(4, '0')}`;
+            document.getElementById('display-name').innerText = myStudentData.name;
+            document.getElementById('display-sex').innerText = myStudentData.sex || 'N/A';
+            document.getElementById('display-dob').innerText = myStudentData.dob || 'N/A';
+            document.getElementById('display-age').innerText = myStudentData.age || calculateAge(myStudentData.dob);
+            document.getElementById('display-email').innerText = myStudentData.email || session.email;
+            document.getElementById('display-address').innerText = myStudentData.address || 'N/A';
+            document.getElementById('display-contact').innerText = myStudentData.contact || 'N/A';
+            document.getElementById('display-guardian').innerText = myStudentData.guardian || 'N/A';
+            document.getElementById('display-college').innerText = myStudentData.college || 'N/A';
+            document.getElementById('display-course').innerText = myStudentData.course || 'N/A';
+            document.getElementById('display-year').innerText = myStudentData.year || 'N/A';
+            document.getElementById('display-section').innerText = myStudentData.section || 'N/A';
+            
+            if (myStudentData.avatarImage) {
+                document.getElementById('avatar-image').src = myStudentData.avatarImage;
+                document.getElementById('avatar-image').style.display = 'block';
+                document.getElementById('avatar-placeholder').style.display = 'none';
+                document.getElementById('topbar-avatar').src = myStudentData.avatarImage;
+                document.getElementById('topbar-avatar').style.display = 'block';
+                document.getElementById('topbar-icon').style.display = 'none';
+            }
+            renderDocuments();
+        }
+
+        // Same college -> program mapping as the sign-up page
+        const collegePrograms = {
+            "CBM": [
+                "BS in Business Administration (Major in Financial Management)",
+                "BS in Business Administration (Major in HRM)",
+                "BS in Business Administration (Major in Marketing)",
+                "BS in Hospitality Management",
+                "Bachelor of Public Administration"
+            ],
+            "CTE": [
+                "Bachelor of Early Childhood Education",
+                "Bachelor of Elementary Education",
+                "Bachelor of Physical Education",
+                "Bachelor of Secondary Education (Major in English)",
+                "Bachelor of Secondary Education (Major in Filipino)",
+                "Bachelor of Secondary Education (Major in Math)",
+                "Bachelor of Secondary Education (Major in Science)",
+                "Bachelor of Secondary Education (Major in Social Studies)"
+            ],
+            "CAS": [
+                "BA in Economics",
+                "BA in English Language",
+                "BA in Filipino",
+                "BA in Political Science",
+                "BS in Biology",
+                "BS in Environmental Science",
+                "BS in Mathematics",
+                "BS in Midwifery",
+                "BS in Psychology"
+            ],
+            "CET": ["BS in Civil Engineering"],
+            "CITE": ["BS in Computer Science"],
+            "COA": ["BS in Accountancy"]
+        };
+
+        // Works whether the saved college is a code ("CITE") or a full name
+        function collegeCode(value) {
+            if (!value) return '';
+            if (collegePrograms[value]) return value;
+            const m = value.match(/\(([A-Z]+)\)\s*$/);
+            if (m) return m[1];
+            if (value === 'College of Accountancy') return 'COA';
+            return '';
+        }
+
+        // Returns the matching option value of the edit-college dropdown
+        function normalizeCollege(value) {
+            const code = collegeCode(value);
+            const opts = document.getElementById('edit-college').options;
+            for (const o of opts) if (collegeCode(o.value) === code) return o.value;
+            return '';
+        }
+
+        function filterEditPrograms(selectedCourse) {
+            const code = collegeCode(document.getElementById('edit-college').value);
+            const select = document.getElementById('edit-course');
+            select.innerHTML = '<option value="" disabled selected>Select Program</option>';
+            (collegePrograms[code] || []).forEach(p => {
+                const o = document.createElement('option');
+                o.value = p; o.textContent = p;
+                select.appendChild(o);
+            });
+            // Keep the current program selected only if it belongs to this college
+            if (typeof selectedCourse === 'string' && (collegePrograms[code] || []).includes(selectedCourse)) {
+                select.value = selectedCourse;
+            }
+        }
+
+        function enableEdit() {
+            if (!myStudentData) return;
+            document.getElementById('edit-id').value = myStudentData.customId || '';
+            document.getElementById('edit-name').value = myStudentData.name;
+            document.getElementById('edit-sex').value = myStudentData.sex || 'Male';
+            document.getElementById('edit-dob').value = myStudentData.dob || '';
+            document.getElementById('edit-address').value = myStudentData.address || '';
+            document.getElementById('edit-contact').value = myStudentData.contact || '';
+            document.getElementById('edit-guardian').value = myStudentData.guardian || '';
+            document.getElementById('edit-section').value = myStudentData.section || '';
+            
+            // Fill the editable dropdowns
+            document.getElementById('edit-college').value = normalizeCollege(myStudentData.college);
+            filterEditPrograms(myStudentData.course);
+            document.getElementById('edit-year').value = myStudentData.year || '';
+            
+            document.getElementById('my-profile-card').classList.add('editing');
+        }
+
+        function cancelEdit() { document.getElementById('my-profile-card').classList.remove('editing'); tempAvatarBase64 = null; }
+
+        function saveMyInfo() {
+            let db = JSON.parse(localStorage.getItem('srss_database')) || [];
+            const index = db.findIndex(s => s.id === myStudentData.id);
+            if (index !== -1) {
+                const newDob = document.getElementById('edit-dob').value;
+                db[index].customId = document.getElementById('edit-id').value.trim();
+                db[index].name = document.getElementById('edit-name').value;
+                db[index].sex = document.getElementById('edit-sex').value;
+                db[index].dob = newDob;
+                db[index].age = calculateAge(newDob);
+                db[index].address = document.getElementById('edit-address').value;
+                db[index].contact = document.getElementById('edit-contact').value;
+                db[index].guardian = document.getElementById('edit-guardian').value;
+                db[index].section = document.getElementById('edit-section').value;
+                
+                // Save the edited college, program, and year
+                if (!document.getElementById('edit-course').value) { return showAlert("Please select a program.", "error"); }
+                db[index].college = document.getElementById('edit-college').value;
+                db[index].course = document.getElementById('edit-course').value;
+                db[index].year = document.getElementById('edit-year').value;
+                
+                db[index].updatedAt = new Date().toISOString();
+                if (tempAvatarBase64) db[index].avatarImage = tempAvatarBase64;
+                localStorage.setItem('srss_database', JSON.stringify(db));
+                session.name = db[index].name; localStorage.setItem('srss_session', JSON.stringify(session));
+                loadMyProfile(); document.getElementById('user-name-display').innerText = session.name; document.getElementById('hero-name').innerText = session.name;
+                document.getElementById('my-profile-card').classList.remove('editing'); tempAvatarBase64 = null; showAlert("Profile updated successfully!", "success");
+            }
+        }
+
+        function triggerAvatarUpload() { if(document.getElementById('my-profile-card').classList.contains('editing')) document.getElementById('avatar-upload').click(); else showAlert("Click 'Edit Info' first.", "info"); }
+        function previewAvatar(event) { const file = event.target.files[0]; if (file) { const reader = new FileReader(); reader.onload = function(e) { tempAvatarBase64 = e.target.result; document.getElementById('avatar-image').src = tempAvatarBase64; document.getElementById('avatar-image').style.display = 'block'; document.getElementById('avatar-placeholder').style.display = 'none'; }; reader.readAsDataURL(file); } }
+
+        function renderDocuments() {
+            const list = document.getElementById('document-list');
+            list.innerHTML = ''; if (!myStudentData.docs) myStudentData.docs = {};
+            REQUIRED_DOCS.forEach(docType => {
+                const docData = myStudentData.docs[docType.id];
+                let statusHtml = `<span class="status-badge status-missing">Missing</span>`; let previewBtn = ''; let timeText = '';
+                if (docData) {
+                    if (docData.status === 'Pending') statusHtml = `<span class="status-badge status-pending">Pending Review</span>`;
+                    if (docData.status === 'Verified') statusHtml = `<span class="status-badge status-verified">Verified</span>`;
+                    if (docData.status === 'Rejected') statusHtml = `<span class="status-badge status-rejected">Rejected</span>`;
+                    
+                    previewBtn = `<button class="btn-outline" style="padding: 4px 8px; font-size: 11px; width: auto; margin: 0 10px 0 0; border-color: var(--border-color); color: var(--text-dark);" onclick="openImageViewer('${docData.image}')"><i class="fa-solid fa-eye"></i></button>`;
+                    
+                    if (docData.timestamp) { const d = new Date(docData.timestamp); timeText = `<div style="font-size: 11px; color: var(--text-gray); margin-top: 5px;">Submitted: ${d.toLocaleString()}</div>`; }
+                }
+                list.innerHTML += `<div class="doc-item"><div style="display: flex; justify-content: space-between; width: 100%; align-items: flex-start;"><div class="doc-info"><h4>${docType.name}</h4>${statusHtml}${timeText}</div><div style="display: flex; align-items: center;">${previewBtn}<div class="btn-primary doc-upload-btn" style="width: auto; padding: 6px 12px; font-size: 12px; margin: 0; background: ${docData ? '#64748b' : '#2563eb'};"><i class="fa-solid fa-upload"></i> ${docData ? 'Replace' : 'Upload'}<input type="file" accept="image/*" onchange="uploadDoc(event, '${docType.id}')"></div></div></div></div>`;
+            });
+        }
+
+        function uploadDoc(event, docId) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let db = JSON.parse(localStorage.getItem('srss_database')) || [];
+                const index = db.findIndex(s => s.id === myStudentData.id);
+                if (index !== -1) { if (!db[index].docs) db[index].docs = {}; db[index].docs[docId] = { image: e.target.result, status: 'Pending', timestamp: new Date().toISOString() }; localStorage.setItem('srss_database', JSON.stringify(db)); loadMyProfile(); showAlert("Document uploaded!", "success"); }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openImageViewer(imageData) {
+            if (!imageData) return showAlert("Image not found.", "error");
+            document.getElementById('viewer-image').src = imageData;
+            document.getElementById('image-viewer-modal').style.display = 'flex';
+        }
+        
+        function closeImageViewer() {
+            document.getElementById('image-viewer-modal').style.display = 'none';
+            document.getElementById('viewer-image').src = '';
+        }
+
+        function openJoinModal(eventId) {
+            document.getElementById('join-event-id').value = eventId;
+            document.getElementById('proof-preview-img').style.display = 'none';
+            document.getElementById('proof-upload').value = '';
+            tempProofBase64 = null;
+            document.getElementById('join-event-modal').style.display = 'flex';
+        }
+        function closeJoinModal() { document.getElementById('join-event-modal').style.display = 'none'; }
+        function previewProof(event) { const file = event.target.files[0]; if (file) { const reader = new FileReader(); reader.onload = function(e) { tempProofBase64 = e.target.result; document.getElementById('proof-preview-img').src = tempProofBase64; document.getElementById('proof-preview-img').style.display = 'block'; }; reader.readAsDataURL(file); } }
+        function submitProof() {
+            if(!tempProofBase64) return showAlert("Please upload a picture as proof.", "error");
+            const eventId = document.getElementById('join-event-id').value;
+            let proofs = JSON.parse(localStorage.getItem('srss_proofs')) || {};
+            if(!proofs[eventId]) proofs[eventId] = {};
+            proofs[eventId][myStudentData.id] = tempProofBase64;
+            localStorage.setItem('srss_proofs', JSON.stringify(proofs));
+            closeJoinModal();
+            document.getElementById('join-success-modal').style.display = 'flex';
+        }
+
+        function renderStudentEventsAndGrades() {
+            if(!myStudentData) return;
+            let events = JSON.parse(localStorage.getItem('srss_events')) || [];
+            let grades = JSON.parse(localStorage.getItem('srss_grades')) || {};
+            let proofs = JSON.parse(localStorage.getItem('srss_proofs')) || {};
+
+            const eventList = document.getElementById('student-events-list');
+            eventList.innerHTML = events.length === 0 ? '<p style="color:var(--text-gray);">No upcoming events.</p>' : '';
+
+            events.forEach(ev => {
+                const hasSubmittedProof = proofs[ev.id] && proofs[ev.id][myStudentData.id];
+                let buttonHtml = hasSubmittedProof 
+                    ? `<button class="btn-primary" style="width:auto; padding: 5px 15px; margin:0; background: #16a34a; cursor: default;" disabled><i class="fa-solid fa-check"></i> Attended</button>`
+                    : `<button class="btn-primary" style="width:auto; padding: 5px 15px; margin:0;" onclick="openJoinModal(${ev.id})">Join Event</button>`;
+
+                eventList.innerHTML += `
+                    <div style="border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-input);">
+                        <div>
+                            <h4 style="color: var(--text-dark); margin-bottom: 5px;">${ev.title}</h4>
+                            <p style="font-size: 13px; color: var(--text-gray);">${ev.type} | Date Created: ${ev.date}</p>
+                        </div>
+                        ${buttonHtml}
+                    </div>
+                `;
+            });
+
+            const gradesBody = document.getElementById('student-grades-body');
+            gradesBody.innerHTML = '';
+            let hasGrades = false;
+
+            events.forEach(ev => {
+                if (grades[ev.id] && grades[ev.id][myStudentData.id]) {
+                    hasGrades = true;
+                    const gradeVal = parseFloat(grades[ev.id][myStudentData.id]);
+                    let statusBadge = ''; let statusText = '';
+                    if (gradeVal >= 1.0 && gradeVal <= 3.0) { statusBadge = 'grade-passed'; statusText = 'PASSED'; } 
+                    else if (gradeVal > 3.0 && gradeVal <= 5.0) { statusBadge = 'grade-failed'; statusText = 'FAILED'; }
+
+                    gradesBody.innerHTML += `<tr><td style="font-weight: 600;">${ev.title}</td><td>${ev.type}</td><td style="font-weight: 700; font-size: 16px;">${gradeVal.toFixed(1)}</td><td><span class="grade-badge ${statusBadge}">${statusText}</span></td></tr>`;
+                }
+            });
+
+            if(!hasGrades) gradesBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-gray);">No grades posted yet.</td></tr>';
+        }
+
+        document.getElementById('user-name-display').innerText = session.name;
+        document.getElementById('hero-name').innerText = session.name;
+        loadMyProfile();
+    </script>
+    
+    <!-- UNIVERSAL CUSTOM ALERT SCRIPT -->
+    <script>
+        function showAlert(message, type = 'error') {
+            const modal = document.getElementById('custom-alert-modal');
+            const iconContainer = document.getElementById('alert-icon-container');
+            const icon = document.getElementById('alert-icon');
+            const titleEl = document.getElementById('alert-title');
+            const msgEl = document.getElementById('alert-message');
+
+            msgEl.innerText = message;
+            if (type === 'success') { titleEl.innerText = "Success!"; iconContainer.className = 'custom-alert-icon success'; icon.className = 'fa-solid fa-check'; } 
+            else if (type === 'info') { titleEl.innerText = "Notice"; iconContainer.className = 'custom-alert-icon info'; icon.className = 'fa-solid fa-circle-info'; } 
+            else { titleEl.innerText = "Oops!"; iconContainer.className = 'custom-alert-icon'; icon.className = 'fa-solid fa-circle-exclamation'; }
+
+            modal.style.display = 'flex';
+            setTimeout(() => { modal.classList.add('show'); }, 10);
+        }
+        function closeCustomAlert() {
+            const modal = document.getElementById('custom-alert-modal');
+            modal.classList.remove('show');
+            setTimeout(() => { modal.style.display = 'none'; }, 300);
+        }
+    </script>
+
+    <!-- UNIVERSAL CUSTOM ALERT MODAL HTML -->
+    <div class="custom-alert-overlay" id="custom-alert-modal">
+        <div class="custom-alert-box">
+            <div class="custom-alert-icon" id="alert-icon-container">
+                <i class="fa-solid fa-circle-exclamation" id="alert-icon"></i>
+            </div>
+            <h2 class="custom-alert-title" id="alert-title">Alert</h2>
+            <p class="custom-alert-message" id="alert-message">This is a message.</p>
+            <button class="custom-alert-btn" onclick="closeCustomAlert()">Okay, Got it</button>
+        </div>
+    </div>
+
+    <!-- UNIVERSAL THEME TOGGLE SCRIPT -->
+    <script>
+        const savedTheme = localStorage.getItem('srss_theme');
+        const themeIcon = document.getElementById('theme-icon');
+        if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark-mode');
+            themeIcon.classList.replace('fa-moon', 'fa-sun');
+        }
+        function toggleTheme() {
+            const root = document.documentElement;
+            root.classList.toggle('dark-mode');
+            if (root.classList.contains('dark-mode')) {
+                localStorage.setItem('srss_theme', 'dark');
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+            } else {
+                localStorage.setItem('srss_theme', 'light');
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+            }
+        }
+    </script>
+</body>
+</html>

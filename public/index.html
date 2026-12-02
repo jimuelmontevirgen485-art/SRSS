@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome - Student Record Search System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .landing-nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 50px; background: var(--bg-card); box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: fixed; top: 0; width: 100%; z-index: 100; border-bottom: 1px solid var(--border-color);}
+        .landing-nav .logo { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: var(--bright-blue); }
+        .landing-nav .nav-links a { margin-left: 20px; text-decoration: none; color: var(--text-dark); font-weight: 500; transition: 0.2s; }
+        .landing-nav .nav-links a:hover { color: var(--bright-blue); }
+        .landing-nav .btn-login { padding: 10px 20px; background: var(--bright-blue); color: white; border-radius: 8px; }
+        .hero-section-landing { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-main); padding: 100px 50px 50px 50px; text-align: center; transition: background 0.3s;}
+        .hero-content h1 { font-size: 48px; color: var(--text-dark); margin-bottom: 20px; line-height: 1.2; }
+        .hero-content h1 span { color: var(--bright-blue); }
+        .hero-content p { font-size: 18px; color: var(--text-gray); margin-bottom: 40px; max-width: 600px; margin-left: auto; margin-right: auto; }
+        .cta-buttons { display: flex; gap: 20px; justify-content: center; }
+        .btn-large { padding: 15px 40px; font-size: 16px; font-weight: 600; border-radius: 10px; text-decoration: none; transition: 0.3s; }
+        .btn-large-primary { background: var(--bright-blue); color: white; }
+        .btn-large-primary:hover { background: #1d4ed8; transform: translateY(-3px); }
+        .btn-large-outline { background: var(--bg-card); color: var(--bright-blue); border: 2px solid var(--bright-blue); }
+        .btn-large-outline:hover { transform: translateY(-3px); }
+        .features-section { padding: 80px 50px; background: var(--bg-card); text-align: center; border-top: 1px solid var(--border-color);}
+        .features-section h2 { font-size: 32px; color: var(--text-dark); margin-bottom: 50px; }
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; max-width: 1200px; margin: 0 auto; }
+        .feature-card { padding: 40px 30px; border-radius: 15px; background: var(--bg-main); transition: 0.3s; border: 1px solid var(--border-color); }
+        .feature-card:hover { transform: translateY(-5px); border-color: var(--bright-blue); }
+        .feature-icon { font-size: 40px; color: var(--bright-blue); margin-bottom: 20px; }
+        .feature-card h3 { font-size: 20px; margin-bottom: 15px; color: var(--text-dark); }
+        .feature-card p { color: var(--text-gray); line-height: 1.6; }
+        footer { text-align: center; padding: 30px; background: var(--primary-blue); color: white; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <!-- FLOATING TOGGLE BUTTON -->
+    <button class="theme-btn-floating" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+        <i class="fa-solid fa-moon" id="theme-icon"></i>
+    </button>
+
+    <nav class="landing-nav">
+        <div class="logo"><i class="fa-solid fa-graduation-cap"></i> SRSS</div>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="login.html">Log In</a>
+            <a href="login.html" class="btn-login">Get Started</a>
+        </div>
+    </nav>
+
+    <section class="hero-section-landing">
+        <div class="hero-content">
+            <h1>Welcome to the <br><span>Student Record Search System</span></h1>
+            <p>The modern way to manage student profiles, track registrar documents, and verify academic records seamlessly.</p>
+            <div class="cta-buttons">
+                <a href="login.html" class="btn-large btn-large-primary">Log In to Portal</a>
+                <a href="#features" class="btn-large btn-large-outline">Learn More</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="features-section" id="features">
+        <h2>Why Choose SRSS?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <i class="fa-solid fa-magnifying-glass feature-icon"></i>
+                <h3>Fast Searching</h3>
+                <p>Find student records instantly using our optimized linear search engine. No more digging through filing cabinets.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fa-solid fa-file-shield feature-icon"></i>
+                <h3>Document Verification</h3>
+                <p>Students can upload Birth Certificates, Form 137, and Good Moral certificates directly to their profile for admin review.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fa-solid fa-user-shield feature-icon"></i>
+                <h3>Admin Control</h3>
+                <p>Administrators have full control to verify documents, add walk-in students, and export data to CSV securely.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 Student Record Search System (SRSS). All rights reserved.</p>
+    </footer>
+
+    <!-- UNIVERSAL THEME TOGGLE SCRIPT -->
+    <script>
+        const savedTheme = localStorage.getItem('srss_theme');
+        const themeIcon = document.getElementById('theme-icon');
+        if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark-mode');
+            themeIcon.classList.replace('fa-moon', 'fa-sun');
+        }
+        function toggleTheme() {
+            const root = document.documentElement;
+            root.classList.toggle('dark-mode');
+            if (root.classList.contains('dark-mode')) {
+                localStorage.setItem('srss_theme', 'dark');
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+            } else {
+                localStorage.setItem('srss_theme', 'light');
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+            }
+        }
+    </script>
+
+        <!-- UNIVERSAL CUSTOM ALERT MODAL -->
+    <div class="custom-alert-overlay" id="custom-alert-modal">
+        <div class="custom-alert-box">
+            <div class="custom-alert-icon" id="alert-icon-container">
+                <i class="fa-solid fa-circle-exclamation" id="alert-icon"></i>
+            </div>
+            <h2 class="custom-alert-title" id="alert-title">Alert</h2>
+            <p class="custom-alert-message" id="alert-message">This is a message.</p>
+            <button class="custom-alert-btn" onclick="closeCustomAlert()">Okay, Got it</button>
+        </div>
+    </div>
+
+    <!-- UNIVERSAL CUSTOM ALERT SCRIPT -->
+    <script>
+        function showAlert(message, type = 'error', title = null) {
+            const modal = document.getElementById('custom-alert-modal');
+            const iconContainer = document.getElementById('alert-icon-container');
+            const icon = document.getElementById('alert-icon');
+            const titleEl = document.getElementById('alert-title');
+            const msgEl = document.getElementById('alert-message');
+
+            // Set Message
+            msgEl.innerText = message;
+
+            // Set Title based on type if not provided
+            if (title) {
+                titleEl.innerText = title;
+            } else {
+                if (type === 'success') titleEl.innerText = "Success!";
+                else if (type === 'info') titleEl.innerText = "Notice";
+                else titleEl.innerText = "Oops!";
+            }
+
+            // Set Icon and Color based on type
+            iconContainer.className = 'custom-alert-icon'; // Reset classes
+            if (type === 'success') {
+                iconContainer.classList.add('success');
+                icon.className = 'fa-solid fa-check';
+            } else if (type === 'info') {
+                iconContainer.classList.add('info');
+                icon.className = 'fa-solid fa-circle-info';
+            } else {
+                // Default error
+                icon.className = 'fa-solid fa-circle-exclamation';
+            }
+
+            // Show Modal
+            modal.style.display = 'flex';
+            // Small delay to trigger CSS animation
+            setTimeout(() => { modal.classList.add('show'); }, 10);
+        }
+
+        function closeCustomAlert() {
+            const modal = document.getElementById('custom-alert-modal');
+            modal.classList.remove('show');
+            setTimeout(() => { modal.style.display = 'none'; }, 300);
+        }
+    </script>
+</body>
+</html>

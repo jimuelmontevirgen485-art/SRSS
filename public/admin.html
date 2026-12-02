@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - SRSS</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .admin-view { display: none; }
+        .admin-view.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Status Badges & Dropdown */
+        .status-enrolled { background: #dcfce7; color: #16a34a; border: 1px solid #16a34a;}
+        .status-graduated { background: #dbeafe; color: #2563eb; border: 1px solid #2563eb;}
+        .status-dropped { background: #fee2e2; color: #dc2626; border: 1px solid #dc2626;}
+        
+        .status-dropdown-container { position: relative; display: inline-block; width: 120px;}
+        .status-select { 
+            appearance: none; -webkit-appearance: none; border: none; outline: none; 
+            cursor: pointer; font-family: inherit; font-weight: 600; font-size: 11px; 
+            text-transform: uppercase; padding: 6px 20px 6px 8px; border-radius: 4px; 
+            transition: 0.2s; text-align: center; width: 100%;
+        }
+        .status-select:hover { opacity: 0.8; }
+        .status-dropdown-container::after {
+            content: '\f107'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+            position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+            font-size: 10px; pointer-events: none;
+        }
+        .status-dropdown-container.enrolled::after { color: #16a34a; }
+        .status-dropdown-container.graduated::after { color: #2563eb; }
+        .status-dropdown-container.dropped::after { color: #dc2626; }
+
+        /* Stats & Charts */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-box { background: var(--bg-card); padding: 20px; border-radius: 15px; display: flex; align-items: center; gap: 15px; border: 1px solid var(--border-color); }
+        .stat-box .icon { width: 50px; height: 50px; border-radius: 12px; display: flex; justify-content: center; align-items: center; font-size: 20px; }
+        
+        /* Reports Grid Layout */
+        .reports-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        .report-card { background: var(--bg-card); padding: 25px; border-radius: 15px; border: 1px solid var(--border-color); margin-bottom: 20px;}
+        .report-card h3 { font-size: 16px; color: var(--text-dark); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;}
+        
+        /* Bar Chart */
+        .bar-chart { display: flex; align-items: flex-end; justify-content: space-around; gap: 20px; height: 250px; padding-bottom: 10px; border-bottom: 2px solid var(--border-color); margin-bottom: 20px; }
+        .bar-wrapper { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; justify-content: flex-end; }
+        .bar { width: 100%; max-width: 60px; background: var(--bright-blue); border-radius: 5px 5px 0 0; transition: height 1s ease; position: relative; }
+        .bar-label { font-size: 12px; font-weight: 600; color: var(--text-dark); margin-top: 10px; text-align: center; }
+        .bar-value { font-size: 14px; font-weight: 700; color: var(--text-dark); margin-bottom: 5px; }
+        
+        /* Year Level Breakdown */
+        .year-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .year-box { background: var(--bg-input); padding: 15px; border-radius: 10px; border: 1px solid var(--border-color); text-align: center; }
+        .year-box h4 { font-size: 13px; color: var(--text-gray); margin-bottom: 5px; text-transform: uppercase;}
+        .year-box p { font-size: 24px; font-weight: 800; color: var(--bright-blue); }
+
+        /* Program List */
+        .program-list { list-style: none; }
+        .program-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px dashed var(--border-color); font-size: 14px; color: var(--text-dark);}
+        .program-item:last-child { border-bottom: none; }
+        .program-count { background: var(--bg-input); padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12px; color: var(--text-gray); }
+
+        /* Global Styles */
+        .results-container { background: var(--bg-card); padding: 25px; border-radius: 15px; border: 1px solid var(--border-color); }
+        .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .filters input { padding: 8px 15px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 14px; outline: none; background: var(--bg-input); color: var(--text-dark); }
+        .results-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .results-table th, .results-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-dark); }
+        .results-table th { background: var(--bg-input); color: var(--text-dark); font-weight: 600; }
+        .results-table tbody tr:hover { background: var(--bg-input); }
+        .admin-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .btn-icon { width: 32px; height: 32px; border-radius: 6px; border: none; display: flex; justify-content: center; align-items: center; color: white; cursor: pointer; transition: 0.2s; }
+        .btn-delete { background: #ef4444; }
+        
+        .side-panel { background: var(--bg-card); padding: 25px; border-radius: 15px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 25px; border: 1px solid var(--border-color); }
+        .side-panel h3 { font-size: 16px; color: var(--text-dark); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;}
+        .event-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 15px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .event-info h4 { margin-bottom: 5px; color: var(--text-dark); }
+        .event-info p { font-size: 13px; color: var(--text-gray); }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .badge-active { background: #dcfce7; color: #16a34a; }
+        .badge-inactive { background: #fee2e2; color: #dc2626; }
+        .input-grade { width: 80px; padding: 5px; border: 1px solid var(--border-color); border-radius: 5px; text-align: center; background: var(--bg-input); color: var(--text-dark); }
+        
+        /* Modal Styles */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: var(--bg-card); padding: 30px; border-radius: 15px; width: 600px; max-width: 90%; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); animation: popIn 0.3s ease-out; max-height: 90vh; overflow-y: auto;}
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-header-flex { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .modal-avatar { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; background: var(--bg-input); }
+        .modal-avatar-placeholder { width: 60px; height: 60px; border-radius: 50%; background: var(--bg-input); display: flex; justify-content: center; align-items: center; font-size: 24px; color: var(--text-gray); }
+        .modal-detail { margin-bottom: 10px; font-size: 14px; color: var(--text-dark); }
+        .modal-detail strong { color: var(--text-gray); width: 100px; display: inline-block; }
+
+        .doc-review-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 15px; }
+        .doc-review-item { border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-input); }
+        .doc-review-item h4 { font-size: 14px; margin-bottom: 5px; color: var(--text-dark); }
+        .doc-review-actions { display: flex; gap: 8px; }
+        .btn-verify { background: #16a34a; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .btn-reject { background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .image-viewer-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 10000; }
+        .image-viewer-content { max-width: 90%; max-height: 90vh; text-align: center; }
+        .image-viewer-content img { max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: 8px; box-shadow: 0 0 20px rgba(255,255,255,0.1); }
+        .close-image-btn { margin-top: 20px; background: white; color: black; border: none; padding: 10px 30px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; }
+    </style>
+    <script src="js/db.js"></script>
+</head>
+<body class="dashboard-body">
+    <button class="theme-btn-floating" onclick="toggleTheme()" title="Toggle Dark/Light Mode"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-logo"><i class="fa-solid fa-user-shield" style="font-size:24px; color: #60a5fa;"></i><h2>Admin Panel</h2></div>
+            <nav class="sidebar-nav">
+                <a class="active" onclick="switchTab('records', this)"><i class="fa-solid fa-users"></i> Manage Students</a>
+                <a onclick="switchTab('reports', this)"><i class="fa-solid fa-chart-bar"></i> Reports & Graphs</a>
+                <a onclick="switchTab('events', this)"><i class="fa-solid fa-calendar-check"></i> Class Events</a>
+                <a onclick="switchTab('grades', this)"><i class="fa-solid fa-award"></i> Grading</a>
+            </nav>
+            <div class="sidebar-footer"><a onclick="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</a></div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-right"><div class="user-profile"><i class="fa-solid fa-circle-user"></i><span id="admin-name-display">Admin</span></div></div>
+            </header>
+
+            <div class="content-scroll">
+                <!-- VIEW 1: MANAGE STUDENTS -->
+                <div id="view-records" class="admin-view active">
+                    <section class="hero-section" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px;">
+                        <div class="hero-text"><h1>Manage <span>Students</span></h1><p>View, filter, and manage student records.</p></div>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn-primary" style="width: auto; padding: 10px 20px; margin: 0; background: #64748b;" onclick="exportToCSV()"><i class="fa-solid fa-file-export"></i> Export</button>
+                        </div>
+                    </section>
+
+                    <div class="stats-row">
+                        <div class="stat-box"><div class="icon" style="background: #dbeafe; color: #2563eb;"><i class="fa-solid fa-users"></i></div><div><h2 id="stat-total" style="color: var(--text-dark);">0</h2><p style="color: var(--text-gray); font-size: 13px;">Total Students</p></div></div>
+                        <div class="stat-box"><div class="icon" style="background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-check-circle"></i></div><div><h2 id="stat-enrolled" style="color: var(--text-dark);">0</h2><p style="color: var(--text-gray); font-size: 13px;">Enrolled</p></div></div>
+                        <div class="stat-box"><div class="icon" style="background: #dbeafe; color: #2563eb;"><i class="fa-solid fa-graduation-cap"></i></div><div><h2 id="stat-graduated" style="color: var(--text-dark);">0</h2><p style="color: var(--text-gray); font-size: 13px;">Graduated</p></div></div>
+                        <div class="stat-box"><div class="icon" style="background: #fee2e2; color: #dc2626;"><i class="fa-solid fa-user-xmark"></i></div><div><h2 id="stat-dropped" style="color: var(--text-dark);">0</h2><p style="color: var(--text-gray); font-size: 13px;">Dropped Out</p></div></div>
+                    </div>
+
+                    <div class="results-container">
+                        <div class="table-header">
+                            <h3><i class="fa-solid fa-list"></i> All Student Records</h3>
+                            <div class="filters">
+                                <input type="text" id="table-search" placeholder="Search ID or Name..." onkeyup="filterTable()">
+                            </div>
+                        </div>
+                        <table class="results-table">
+                            <thead><tr><th>ID & Name</th><th>College / Program</th><th>Status</th><th style="text-align: right;">Actions</th></tr></thead>
+                            <tbody id="admin-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: REPORTS & GRAPHS (UPDATED) -->
+                <div id="view-reports" class="admin-view">
+                    <section class="hero-section" style="margin-bottom: 20px;">
+                        <div class="hero-text"><h1>Enrollment <span>Reports</span></h1><p>Visual graphs and analytics of student data.</p></div>
+                    </section>
+                    
+                    <div class="reports-grid">
+                        <!-- Left Column: Bar Chart & Program List -->
+                        <div>
+                            <div class="report-card">
+                                <h3><i class="fa-solid fa-chart-bar" style="color: var(--bright-blue);"></i> Total Enrollment by College</h3>
+                                <div class="bar-chart" id="college-chart"></div>
+                            </div>
+                            
+                            <div class="report-card">
+                                <h3><i class="fa-solid fa-graduation-cap" style="color: var(--bright-blue);"></i> Enrollment by Program</h3>
+                                <ul class="program-list" id="program-breakdown"></ul>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Year Level & Status -->
+                        <div>
+                            <div class="report-card">
+                                <h3><i class="fa-solid fa-layer-group" style="color: var(--bright-blue);"></i> Year Level Distribution</h3>
+                                <div class="year-grid" id="year-level-breakdown"></div>
+                            </div>
+                            
+                            <div class="report-card">
+                                <h3><i class="fa-solid fa-user-graduate" style="color: var(--bright-blue);"></i> Student Status</h3>
+                                <div class="year-grid" id="status-breakdown"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 3: CLASS EVENTS -->
+                <div id="view-events" class="admin-view">
+                    <section class="hero-section" style="margin-bottom: 20px;">
+                        <div class="hero-text"><h1>Class <span>Events</span></h1><p>Create exams, tasks, and manage attendance.</p></div>
+                    </section>
+                    <div class="side-panel">
+                        <h3><i class="fa-solid fa-plus"></i> Create New Event</h3>
+                        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                            <input type="text" id="event-title" placeholder="Event Name" style="flex: 1; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); color: var(--text-dark);">
+                            <select id="event-type" style="padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); color: var(--text-dark);">
+                                <option value="Attendance & Graded">Attendance Only + Graded</option>
+                                <option value="Attendance Only">Attendance Only (No Grade)</option>
+                            </select>
+                            <button class="btn-primary" style="width: auto; padding: 10px 20px; margin: 0;" onclick="addEvent()">Add Event</button>
+                        </div>
+                        <div id="events-list"></div>
+                    </div>
+                </div>
+
+                <!-- VIEW 4: GRADING -->
+                <div id="view-grades" class="admin-view">
+                    <section class="hero-section" style="margin-bottom: 20px;">
+                        <div class="hero-text"><h1>Class <span>Grading</span></h1><p>Input grades for students who attended graded events.</p></div>
+                    </section>
+                    <div class="side-panel">
+                        <div style="margin-bottom: 20px;">
+                            <label style="color: var(--text-dark);">Select Event:</label>
+                            <select id="grading-event-select" onchange="renderGradingTable()" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-left: 10px; background: var(--bg-input); color: var(--text-dark);"></select>
+                        </div>
+                        <table class="results-table">
+                            <thead><tr><th>Student Name</th><th>Attendance Proof</th><th>Grade</th><th style="text-align: right;">Action</th></tr></thead>
+                            <tbody id="grading-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- INFO MODAL -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-content">
+            <div class="modal-header-flex">
+                <img src="" id="modal-avatar-img" class="modal-avatar" style="display:none;">
+                <div id="modal-avatar-icon" class="modal-avatar-placeholder"><i class="fa-solid fa-user"></i></div>
+                <div>
+                    <h2 id="modal-name" style="border:none; padding:0; margin:0;">Student Name</h2>
+                    <p style="color: var(--text-gray); font-size: 14px;">ID: <span id="modal-custom-id">-</span></p>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--bg-input); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                <div class="modal-detail"><strong>College:</strong> <span id="modal-college">-</span></div>
+                <div class="modal-detail"><strong>Program:</strong> <span id="modal-course">-</span></div>
+                <div class="modal-detail"><strong>Year:</strong> <span id="modal-year">-</span></div>
+                <div class="modal-detail"><strong>Status:</strong> <span id="modal-status">-</span></div>
+            </div>
+            <div style="border-top: 1px dashed var(--border-color); padding-top: 20px;">
+                <h3 style="font-size: 16px; margin-bottom: 10px; color: var(--text-dark);">Registrar Documents</h3>
+                <div class="doc-review-grid" id="modal-doc-grid"></div>
+            </div>
+            <button class="btn-primary" style="margin-top: 15px;" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <!-- CUSTOM ALERT MODALS -->
+    <div class="custom-alert-overlay" id="custom-confirm-modal">
+        <div class="custom-alert-box">
+            <div class="custom-alert-icon" style="background: #fee2e2; color: #ef4444;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h2 class="custom-alert-title">Are you sure?</h2>
+            <p class="custom-alert-message" id="confirm-message">Do you really want to delete this record?</p>
+            <div style="display: flex; gap: 10px;">
+                <button class="custom-alert-btn" style="background: #64748b;" onclick="closeCustomConfirm()">Cancel</button>
+                <button class="custom-alert-btn" style="background: #ef4444;" id="confirm-yes-btn">Yes, Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="custom-alert-overlay" id="custom-alert-modal">
+        <div class="custom-alert-box">
+            <div class="custom-alert-icon" id="alert-icon-container">
+                <i class="fa-solid fa-circle-exclamation" id="alert-icon"></i>
+            </div>
+            <h2 class="custom-alert-title" id="alert-title">Alert</h2>
+            <p class="custom-alert-message" id="alert-message">This is a message.</p>
+            <button class="custom-alert-btn" onclick="closeCustomAlert()">Okay, Got it</button>
+        </div>
+    </div>
+
+    <!-- IMAGE VIEWER MODAL -->
+    <div class="image-viewer-overlay" id="image-viewer-modal">
+        <div class="image-viewer-content">
+            <img src="" id="viewer-image">
+            <br>
+            <button class="close-image-btn" onclick="closeImageViewer()">Close Image</button>
+        </div>
+    </div>
+
+    <script src="js/dashboard.js"></script>
+    <script>
+        checkAuth('admin');
+        document.getElementById('admin-name-display').innerText = getSession().name;
+        renderAdminTable();
+        renderReports();
+        renderEvents();
+        populateEventDropdowns();
+
+        document.addEventListener("DOMContentLoaded", function() {
+            document.getElementById('confirm-yes-btn').addEventListener('click', function() {
+                const modal = document.getElementById('custom-confirm-modal');
+                modal.classList.remove('show');
+                setTimeout(() => { modal.style.display = 'none'; }, 300);
+                if (window.confirmCallback) {
+                    window.confirmCallback();
+                    window.confirmCallback = null; 
+                }
+            });
+        });
+    </script>
+</body>
+</html>
